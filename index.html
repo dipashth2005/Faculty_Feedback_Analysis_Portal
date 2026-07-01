@@ -1,0 +1,1284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Faculty Feedback Portal</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg:#f0f4f8; --surface:#fff; --surface2:#e8eef5; --border:#d0dae6;
+    --accent:#c47f00; --accent2:#2457c5; --accent3:#1a9e68; --danger:#d63030;
+    --text:#1a2236; --muted:#5a6a88;
+    --font-display:'Playfair Display',serif;
+    --font-body:'DM Sans',sans-serif;
+    --font-mono:'DM Mono',monospace;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{background:var(--bg);color:var(--text);font-family:var(--font-body);min-height:100vh;overflow-x:hidden;}
+
+  /* LOGIN */
+  #loginScreen{display:none;align-items:center;justify-content:center;min-height:100vh;
+    background:radial-gradient(ellipse 80% 60% at 50% 0%,#dce8f8 0%,var(--bg) 70%);}
+  #loginScreen.active{display:flex;}
+  .login-wrap{width:100%;max-width:480px;padding:24px;}
+  .brand{text-align:center;margin-bottom:40px;}
+  .brand-logo{width:60px;height:60px;background:linear-gradient(135deg,var(--accent2),var(--accent3));
+    border-radius:16px;display:inline-flex;align-items:center;justify-content:center;
+    font-size:28px;margin-bottom:16px;box-shadow:0 0 32px rgba(36,87,197,.2);}
+  .brand h1{font-family:var(--font-display);font-size:1.7rem;font-weight:900;
+    background:linear-gradient(135deg,var(--accent2),var(--accent));
+    -webkit-background-clip:text;-webkit-text-fill-color:transparent;line-height:1.2;}
+  .brand p{color:var(--muted);font-size:.875rem;margin-top:6px;}
+  .role-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:28px;
+    background:var(--surface);padding:6px;border-radius:12px;border:1px solid var(--border);}
+  .role-tab{padding:10px;border:none;background:transparent;color:var(--muted);
+    border-radius:8px;cursor:pointer;font-family:var(--font-body);font-size:.875rem;font-weight:500;transition:all .2s;}
+  .role-tab.active{background:linear-gradient(135deg,var(--accent2),var(--accent3));color:#fff;box-shadow:0 4px 12px rgba(36,87,197,.25);}
+  .login-card{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:32px;box-shadow:0 20px 60px rgba(0,0,0,.1);}
+  .login-card h2{font-family:var(--font-display);font-size:1.5rem;margin-bottom:24px;}
+
+  /* FORM FIELDS */
+  .field{margin-bottom:18px;}
+  .field label{display:block;font-size:.78rem;font-weight:600;color:var(--muted);
+    margin-bottom:8px;letter-spacing:.05em;text-transform:uppercase;}
+  .field input,.field select,.field textarea{width:100%;padding:12px 16px;
+    background:var(--surface2);border:1px solid var(--border);border-radius:10px;
+    color:var(--text);font-family:var(--font-body);font-size:.95rem;
+    transition:border-color .2s,box-shadow .2s;outline:none;}
+  .field input:focus,.field select:focus,.field textarea:focus{
+    border-color:var(--accent2);box-shadow:0 0 0 3px rgba(36,87,197,.12);}
+  .field select option{background:var(--surface);}
+
+  /* BUTTONS */
+  .btn{width:100%;padding:13px;background:linear-gradient(135deg,var(--accent2),var(--accent3));
+    border:none;border-radius:10px;color:#fff;font-family:var(--font-body);
+    font-size:1rem;font-weight:600;cursor:pointer;transition:transform .15s,box-shadow .2s;}
+  .btn:hover{transform:translateY(-1px);box-shadow:0 8px 24px rgba(36,87,197,.3);}
+  .btn:active{transform:none;}
+  .btn.secondary{background:transparent;border:1px solid var(--border);color:var(--muted);}
+  .btn.secondary:hover{border-color:var(--accent2);color:var(--text);transform:none;box-shadow:none;}
+  .btn.danger{background:linear-gradient(135deg,var(--danger),#a02020);}
+  .btn.success{background:linear-gradient(135deg,var(--accent3),#0e7a50);}
+  .btn.sm{width:auto;padding:8px 16px;font-size:.825rem;}
+  .btn:disabled{opacity:.5;cursor:not-allowed;transform:none;}
+  .hint{font-size:.75rem;color:var(--muted);margin-top:12px;text-align:center;line-height:1.7;}
+  .hint span{color:var(--accent2);font-family:var(--font-mono);}
+
+  /* APP LAYOUT */
+  #appScreen{display:none;}
+  #appScreen.active{display:flex;}
+  .sidebar{width:260px;min-height:100vh;background:var(--surface);border-right:1px solid var(--border);
+    display:flex;flex-direction:column;position:fixed;top:0;left:0;z-index:100;}
+  .sidebar-brand{padding:22px 20px 18px;border-bottom:1px solid var(--border);}
+  .logo-row{display:flex;align-items:center;gap:10px;}
+  .mini-logo{width:36px;height:36px;background:linear-gradient(135deg,var(--accent2),var(--accent3));
+    border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;}
+  .logo-text{font-family:var(--font-display);font-weight:700;font-size:1rem;line-height:1.1;}
+  .logo-sub{font-size:.68rem;color:var(--muted);}
+  .nav-section{padding:14px 12px 0;}
+  .nav-section-label{font-size:.64rem;font-weight:600;letter-spacing:.1em;color:var(--muted);
+    padding:0 8px;margin-bottom:8px;text-transform:uppercase;}
+  .nav-item{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;
+    color:var(--muted);font-size:.875rem;font-weight:500;cursor:pointer;
+    transition:all .2s;margin-bottom:2px;border:none;background:none;width:100%;text-align:left;}
+  .nav-item:hover{background:var(--surface2);color:var(--text);}
+  .nav-item.active{background:rgba(36,87,197,.1);color:var(--accent2);}
+  .nav-item .icon{font-size:1rem;width:20px;text-align:center;}
+  .sidebar-footer{margin-top:auto;padding:16px 12px;border-top:1px solid var(--border);}
+  .user-card{display:flex;align-items:center;gap:10px;padding:10px 12px;
+    border-radius:10px;background:var(--surface2);margin-bottom:10px;}
+  .user-avatar{width:36px;height:36px;border-radius:50%;
+    background:linear-gradient(135deg,var(--accent2),var(--accent3));
+    display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.85rem;
+    color:#fff;flex-shrink:0;}
+  .user-info .name{font-size:.875rem;font-weight:600;}
+  .user-info .role{font-size:.7rem;color:var(--muted);}
+  .main{margin-left:260px;flex:1;min-height:100vh;padding:32px;}
+  .topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:32px;}
+  .page-title{font-family:var(--font-display);font-size:1.8rem;font-weight:700;}
+  .topbar-actions{display:flex;gap:10px;flex-wrap:wrap;}
+
+  /* CARDS */
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:24px;}
+  .card-title{font-family:var(--font-display);font-size:1.05rem;font-weight:700;
+    margin-bottom:16px;display:flex;align-items:center;gap:8px;}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--accent);flex-shrink:0;}
+
+  /* STATS */
+  .stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px;margin-bottom:24px;}
+  .stat-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:20px;position:relative;overflow:hidden;}
+  .stat-card::before{content:'';position:absolute;top:-16px;right:-16px;width:70px;height:70px;border-radius:50%;opacity:.08;}
+  .stat-card.gold::before{background:var(--accent);}
+  .stat-card.blue::before{background:var(--accent2);}
+  .stat-card.green::before{background:var(--accent3);}
+  .stat-card.red::before{background:var(--danger);}
+  .stat-icon{font-size:1.4rem;margin-bottom:10px;}
+  .stat-value{font-family:var(--font-display);font-size:2rem;font-weight:700;}
+  .stat-card.gold .stat-value{color:var(--accent);}
+  .stat-card.blue .stat-value{color:var(--accent2);}
+  .stat-card.green .stat-value{color:var(--accent3);}
+  .stat-card.red .stat-value{color:var(--danger);}
+  .stat-label{font-size:.78rem;color:var(--muted);margin-top:4px;}
+
+  /* GRID */
+  .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:20px;}
+  .mt-20{margin-top:20px;}
+
+  /* TABLE */
+  .table-wrap{overflow-x:auto;}
+  table{width:100%;border-collapse:collapse;}
+  th{text-align:left;padding:10px 14px;font-size:.72rem;font-weight:600;color:var(--muted);
+    text-transform:uppercase;letter-spacing:.06em;border-bottom:1px solid var(--border);}
+  td{padding:12px 14px;font-size:.875rem;border-bottom:1px solid rgba(0,0,0,.04);}
+  tr:last-child td{border-bottom:none;}
+  tr:hover td{background:rgba(0,0,0,.015);}
+
+  /* BADGE */
+  .badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:.7rem;font-weight:600;text-transform:uppercase;letter-spacing:.04em;}
+  .badge.gold{background:rgba(196,127,0,.12);color:var(--accent);}
+  .badge.blue{background:rgba(36,87,197,.12);color:var(--accent2);}
+  .badge.green{background:rgba(26,158,104,.12);color:var(--accent3);}
+  .badge.red{background:rgba(214,48,48,.12);color:var(--danger);}
+
+  /* STARS */
+  .stars{display:flex;gap:4px;}
+  .star{font-size:1.3rem;cursor:pointer;transition:transform .1s;line-height:1;}
+  .star:hover{transform:scale(1.2);}
+  .star.filled{color:var(--accent);}
+  .star.empty{color:#cdd5e0;}
+
+  /* CRITERIA ROWS */
+  .criteria-row{display:flex;align-items:center;justify-content:space-between;
+    padding:16px 0;border-bottom:1px solid var(--border);}
+  .criteria-row:last-of-type{border-bottom:none;}
+  .criteria-label{font-weight:500;font-size:.95rem;}
+  .criteria-sub{font-size:.75rem;color:var(--muted);margin-top:2px;}
+
+  /* PROGRESS */
+  .prog-bar{flex:1;height:7px;background:var(--border);border-radius:4px;overflow:hidden;}
+  .prog-fill{height:100%;border-radius:4px;transition:width .5s ease;}
+  .prog-fill.gold{background:linear-gradient(90deg,var(--accent),#e09820);}
+  .prog-fill.blue{background:linear-gradient(90deg,var(--accent2),#1840a0);}
+  .prog-fill.green{background:linear-gradient(90deg,var(--accent3),#0e7a50);}
+
+  /* SUBJECT CARDS */
+  .subject-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:16px;}
+  .subject-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;
+    padding:20px;cursor:pointer;transition:all .2s;position:relative;overflow:hidden;}
+  .subject-card::after{content:'';position:absolute;top:0;left:0;right:0;height:3px;}
+  .subject-card.c0::after{background:linear-gradient(90deg,var(--accent2),var(--accent3));}
+  .subject-card.c1::after{background:linear-gradient(90deg,var(--accent),var(--accent2));}
+  .subject-card.c2::after{background:linear-gradient(90deg,var(--accent3),var(--accent));}
+  .subject-card.c3::after{background:linear-gradient(90deg,var(--danger),var(--accent2));}
+  .subject-card:hover{border-color:var(--accent2);transform:translateY(-2px);box-shadow:0 8px 24px rgba(0,0,0,.1);}
+  .sub-code{font-family:var(--font-mono);font-size:.72rem;color:var(--accent2);margin-bottom:6px;font-weight:500;}
+  .sub-name{font-weight:600;font-size:.95rem;margin-bottom:4px;}
+  .sub-faculty{font-size:.8rem;color:var(--muted);}
+  .feedback-given{display:flex;align-items:center;gap:6px;font-size:.78rem;color:var(--accent3);margin-top:12px;}
+  .feedback-pending{display:flex;align-items:center;gap:6px;font-size:.78rem;color:var(--accent);margin-top:12px;}
+
+  /* MODAL */
+  .modal-backdrop{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);
+    backdrop-filter:blur(6px);z-index:200;align-items:center;justify-content:center;padding:20px;}
+  .modal-backdrop.open{display:flex;}
+  .modal{background:var(--surface);border:1px solid var(--border);border-radius:20px;
+    width:100%;max-width:580px;max-height:90vh;overflow-y:auto;padding:32px;
+    animation:modalIn .25s ease;}
+  @keyframes modalIn{from{transform:translateY(20px) scale(.97);opacity:0;}to{transform:none;opacity:1;}}
+  .modal-header{display:flex;align-items:start;justify-content:space-between;margin-bottom:24px;}
+  .modal-title{font-family:var(--font-display);font-size:1.3rem;font-weight:700;}
+  .modal-close{width:32px;height:32px;border-radius:8px;background:var(--surface2);
+    border:1px solid var(--border);color:var(--muted);cursor:pointer;font-size:1rem;
+    display:flex;align-items:center;justify-content:center;transition:all .2s;flex-shrink:0;}
+  .modal-close:hover{border-color:var(--danger);color:var(--danger);}
+
+  /* CHART */
+  .chart-box{position:relative;height:260px;}
+
+  /* TOAST */
+  .toast-container{position:fixed;bottom:24px;right:24px;z-index:999;display:flex;flex-direction:column;gap:8px;}
+  .toast{padding:12px 20px;border-radius:12px;font-size:.875rem;font-weight:500;
+    animation:toastIn .3s ease,toastOut .3s ease 3.7s forwards;border:1px solid;}
+  .toast.success{background:rgba(26,158,104,.12);color:var(--accent3);border-color:rgba(26,158,104,.25);}
+  .toast.error{background:rgba(214,48,48,.12);color:var(--danger);border-color:rgba(214,48,48,.25);}
+  .toast.info{background:rgba(36,87,197,.1);color:var(--accent2);border-color:rgba(36,87,197,.2);}
+  @keyframes toastIn{from{transform:translateX(40px);opacity:0;}to{transform:none;opacity:1;}}
+  @keyframes toastOut{to{transform:translateX(40px);opacity:0;}}
+
+  /* MISC */
+  .empty-state{text-align:center;padding:48px 24px;color:var(--muted);}
+  .empty-state .emoji{font-size:3rem;margin-bottom:12px;}
+  .text-sm{font-size:.825rem;} .text-muted{color:var(--muted);}
+  .mt-8{margin-top:8px;} .font-mono{font-family:var(--font-mono);}
+  .loader{display:inline-block;width:18px;height:18px;border:2px solid rgba(255,255,255,.4);
+    border-top-color:#fff;border-radius:50%;animation:spin .6s linear infinite;vertical-align:middle;margin-right:8px;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+  ::-webkit-scrollbar{width:6px;height:6px;}
+  ::-webkit-scrollbar-track{background:transparent;}
+  ::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px;}
+
+  /* API status bar */
+  #apiStatus{position:fixed;top:0;left:0;right:0;z-index:9999;padding:8px 16px;font-size:.8rem;
+    font-weight:600;text-align:center;display:none;}
+  #apiStatus.error{display:block;background:#d63030;color:#fff;}
+  #apiStatus.ok{display:block;background:var(--accent3);color:#fff;}
+
+  @media(max-width:768px){
+    .sidebar{transform:translateX(-100%);}
+    .main{margin-left:0;padding:16px;}
+    .grid-2{grid-template-columns:1fr;}
+    .stats-grid{grid-template-columns:1fr 1fr;}
+  }
+</style>
+</head>
+<body>
+
+<!-- API STATUS -->
+<div id="apiStatus"></div>
+
+<!-- ===== LOGIN ===== -->
+<div id="loginScreen" class="screen active">
+  <div class="login-wrap">
+    <div class="brand">
+      <div class="brand-logo">🎓</div>
+      <h1>Faculty Feedback Portal</h1>
+      <p>Faculty Feedback Management System</p>
+    </div>
+    <div class="role-tabs">
+      <button class="role-tab active" onclick="setRole('student')">👨‍🎓 Student</button>
+      <button class="role-tab" onclick="setRole('faculty')">👩‍🏫 Faculty</button>
+      <button class="role-tab" onclick="setRole('admin')">🛡️ Admin</button>
+    </div>
+    <div class="login-card">
+      <h2 id="loginTitle">Student Login</h2>
+
+      <!-- STUDENT: 2-step -->
+      <div id="studentLogin">
+        <div id="studentStep1">
+          <div class="field"><label>Student ID</label>
+            <input id="studentId" placeholder="e.g. H23001" oninput="this.value=this.value.toUpperCase()"
+              onkeydown="if(event.key==='Enter')verifyStudent()"/>
+          </div>
+          <div class="field"><label>Password</label>
+            <input type="password" id="studentPass" placeholder="••••••••"
+              onkeydown="if(event.key==='Enter')verifyStudent()"/>
+          </div>
+          <button class="btn" id="verifyBtn" onclick="verifyStudent()">Next →</button>
+          <p class="hint">
+            BCA: <span>H23001</span> &nbsp;|&nbsp; B.Tech: <span>H20012</span> &nbsp;|&nbsp; MCA: <span>H23010</span><br>
+            Password: <span>pass123</span>
+          </p>
+        </div>
+        <div id="studentStep2" style="display:none">
+          <div id="step2Card" style="display:flex;align-items:center;gap:12px;margin-bottom:20px;
+              padding:14px 16px;background:var(--surface2);border-radius:12px;border:1px solid var(--border);">
+            <div style="font-size:2rem;">🎓</div>
+            <div>
+              <div id="step2Name" style="font-weight:600;font-size:.95rem;"></div>
+              <div id="step2Prog" style="font-size:.78rem;color:var(--muted);margin-top:2px;"></div>
+            </div>
+          </div>
+          <div class="field"><label>Select Your Current Semester</label>
+            <select id="studentSem"></select>
+          </div>
+          <div style="display:flex;gap:10px;">
+            <button class="btn" id="studentLoginBtn" onclick="doStudentLogin()">Sign In</button>
+            <button class="btn secondary" onclick="backStep1()" style="width:auto;padding:13px 20px;">← Back</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- FACULTY -->
+      <div id="facultyLogin" style="display:none">
+        <div class="field"><label>Faculty ID</label>
+          <input id="facultyId" placeholder="e.g. FAC001" onkeydown="if(event.key==='Enter')doLogin('faculty')"/>
+        </div>
+        <div class="field"><label>Password</label>
+          <input type="password" id="facultyPass" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin('faculty')"/>
+        </div>
+        <button class="btn" id="facultyLoginBtn" onclick="doLogin('faculty')">Sign In</button>
+        <p class="hint">ID: <span>FAC001</span> &nbsp;|&nbsp; Password: <span>fac123</span></p>
+      </div>
+
+      <!-- ADMIN -->
+      <div id="adminLogin" style="display:none">
+        <div class="field"><label>Admin ID</label>
+          <input id="adminId" placeholder="admin" onkeydown="if(event.key==='Enter')doLogin('admin')"/>
+        </div>
+        <div class="field"><label>Password</label>
+          <input type="password" id="adminPass" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin('admin')"/>
+        </div>
+        <button class="btn" id="adminLoginBtn" onclick="doLogin('admin')">Sign In</button>
+        <p class="hint">ID: <span>admin</span> &nbsp;|&nbsp; Password: <span>admin123</span></p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== APP ===== -->
+<div id="appScreen" class="screen">
+  <nav class="sidebar">
+    <div class="sidebar-brand">
+      <div class="logo-row">
+        <div class="mini-logo">🎓</div>
+        <div><div class="logo-text">Faculty Feedback Portal</div><div class="logo-sub">Feedback Portal</div></div>
+      </div>
+    </div>
+    <div class="nav-section" id="navItems"></div>
+    <div class="sidebar-footer">
+      <div class="user-card">
+        <div class="user-avatar" id="userAvatar">?</div>
+        <div class="user-info">
+          <div class="name" id="userName">—</div>
+          <div class="role" id="userRole">—</div>
+        </div>
+      </div>
+      <button class="btn secondary" onclick="logout()" style="padding:10px;font-size:.875rem;">🚪 Sign Out</button>
+    </div>
+  </nav>
+  <main class="main">
+    <div class="topbar">
+      <div>
+        <div class="page-title" id="pageTitle">Dashboard</div>
+        <div class="text-sm text-muted mt-8" id="pageSubtitle"></div>
+      </div>
+      <div class="topbar-actions" id="topbarActions"></div>
+    </div>
+    <div id="contentArea"></div>
+  </main>
+</div>
+
+<!-- FEEDBACK MODAL -->
+<div class="modal-backdrop" id="feedbackModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div>
+        <div class="modal-title" id="fbModalTitle">Submit Feedback</div>
+        <div class="text-sm text-muted mt-8" id="fbModalSub"></div>
+      </div>
+      <button class="modal-close" onclick="closeModal('feedbackModal')">✕</button>
+    </div>
+    <div id="fbFormContent"></div>
+  </div>
+</div>
+
+<!-- ADD FACULTY MODAL -->
+<div class="modal-backdrop" id="addFacultyModal">
+  <div class="modal">
+    <div class="modal-header"><div class="modal-title">Add New Faculty</div>
+      <button class="modal-close" onclick="closeModal('addFacultyModal')">✕</button></div>
+    <div class="field"><label>Faculty ID</label><input id="nfId" placeholder="FAC0XX"/></div>
+    <div class="field"><label>Full Name</label><input id="nfName" placeholder="Dr. Name"/></div>
+    <div class="field"><label>Department</label><input id="nfDept" placeholder="Computer Science"/></div>
+    <div class="field"><label>Email</label><input type="email" id="nfEmail" placeholder="name@university.edu"/></div>
+    <div class="field"><label>Password</label><input type="password" id="nfPass" placeholder="••••••••"/></div>
+    <div style="display:flex;gap:10px;margin-top:8px;">
+      <button class="btn success" id="addFacBtn" onclick="addFaculty()">Add Faculty</button>
+      <button class="btn secondary" onclick="closeModal('addFacultyModal')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADD COURSE MODAL -->
+<div class="modal-backdrop" id="addCourseModal">
+  <div class="modal">
+    <div class="modal-header"><div class="modal-title">Add New Course</div>
+      <button class="modal-close" onclick="closeModal('addCourseModal')">✕</button></div>
+    <div class="field"><label>Programme</label>
+      <select id="ncProg" onchange="updateSemOpts()"></select></div>
+    <div class="field"><label>Course Code</label><input id="ncCode" placeholder="e.g. BCA401"/></div>
+    <div class="field"><label>Course Name</label><input id="ncName" placeholder="e.g. Web Technologies"/></div>
+    <div class="field"><label>Assign Faculty</label><select id="ncFac"></select></div>
+    <div class="field"><label>Semester</label><select id="ncSem"></select></div>
+    <div style="display:flex;gap:10px;margin-top:8px;">
+      <button class="btn success" id="addCourseBtn" onclick="addCourse()">Add Course</button>
+      <button class="btn secondary" onclick="closeModal('addCourseModal')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+// ============================================================
+// CONFIG
+// ============================================================
+const API = "http://localhost:5000/api";  // Flask backend URL
+
+// ============================================================
+// STATE
+// ============================================================
+let currentUser = null;
+let currentRole = null;
+let currentSection = null;
+let ratingVals = {};
+let verifiedStudentData = null;  // holds step-1 verify result
+let programsCache = [];
+let facultyCache = [];
+let pendingFeedbackCourse = null;
+
+// ============================================================
+// API FETCH WRAPPER
+// ============================================================
+async function api(path, method="GET", body=null) {
+  const opts = { method, headers:{"Content-Type":"application/json"} };
+  if (body) opts.body = JSON.stringify(body);
+  try {
+    const res  = await fetch(API + path, opts);
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "Server error");
+    return data;
+  } catch(e) {
+    if (e.message === "Failed to fetch") {
+      showApiError("Cannot connect to Flask server. Make sure app.py is running on port 5000.");
+    }
+    throw e;
+  }
+}
+
+function showApiError(msg) {
+  const el = document.getElementById("apiStatus");
+  el.textContent = "⚠️  " + msg;
+  el.className = "error";
+  el.style.display = "block";
+  setTimeout(()=>{ el.style.display="none"; }, 6000);
+}
+
+// ============================================================
+// LOGIN
+// ============================================================
+function setRole(role) {
+  document.querySelectorAll(".role-tab").forEach(t=>t.classList.remove("active"));
+  event.target.classList.add("active");
+  ["student","faculty","admin"].forEach(r =>
+    document.getElementById(r+"Login").style.display = r===role?"block":"none"
+  );
+  document.getElementById("loginTitle").textContent =
+    {student:"Student Login", faculty:"Faculty Login", admin:"Admin Login"}[role];
+  currentRole = role;
+}
+
+async function verifyStudent() {
+  const id  = document.getElementById("studentId").value.trim().toUpperCase();
+  const pwd = document.getElementById("studentPass").value;
+  if (!id||!pwd) { showToast("Enter Student ID and password","error"); return; }
+  const btn = document.getElementById("verifyBtn");
+  btn.innerHTML='<span class="loader"></span>Verifying…'; btn.disabled=true;
+  try {
+    const res = await api("/auth/student/verify","POST",{id, password:pwd});
+    verifiedStudentData = res.data;
+    // fill semester options
+    const sel = document.getElementById("studentSem");
+    sel.innerHTML = Array.from({length: res.data.sems},(_,i)=>
+      `<option value="${i+1}">Semester ${i+1}</option>`).join("");
+    document.getElementById("step2Name").textContent = res.data.name;
+    document.getElementById("step2Prog").textContent = `${res.data.prog_name}  ·  ID: ${res.data.id}`;
+    document.getElementById("studentStep1").style.display="none";
+    document.getElementById("studentStep2").style.display="block";
+  } catch(e) {
+    showToast(e.message,"error");
+  } finally { btn.innerHTML="Next →"; btn.disabled=false; }
+}
+
+function backStep1() {
+  verifiedStudentData = null;
+  document.getElementById("studentStep1").style.display="block";
+  document.getElementById("studentStep2").style.display="none";
+}
+
+async function doStudentLogin() {
+  if (!verifiedStudentData) return;
+  const sem = parseInt(document.getElementById("studentSem").value);
+  const btn = document.getElementById("studentLoginBtn");
+  btn.innerHTML='<span class="loader"></span>Signing in…'; btn.disabled=true;
+  try {
+    const res = await api("/auth/student/login","POST",{id: verifiedStudentData.id, sem});
+    currentUser = res.data;
+    currentRole = "student";
+    initApp();
+  } catch(e) {
+    showToast(e.message,"error");
+  } finally { btn.innerHTML="Sign In"; btn.disabled=false; }
+}
+
+async function doLogin(role) {
+  let path, body, btn;
+  if (role==="faculty") {
+    path="/auth/faculty/login"; btn=document.getElementById("facultyLoginBtn");
+    body={ id:document.getElementById("facultyId").value.trim(),
+           password:document.getElementById("facultyPass").value };
+  } else {
+    path="/auth/admin/login"; btn=document.getElementById("adminLoginBtn");
+    body={ id:document.getElementById("adminId").value.trim(),
+           password:document.getElementById("adminPass").value };
+  }
+  btn.innerHTML='<span class="loader"></span>Signing in…'; btn.disabled=true;
+  try {
+    const res = await api(path,"POST",body);
+    currentUser = res.data; currentRole = role;
+    initApp();
+  } catch(e) {
+    showToast(e.message,"error");
+  } finally { btn.innerHTML="Sign In"; btn.disabled=false; }
+}
+
+function logout() {
+  currentUser=null; currentRole=null; verifiedStudentData=null;
+  programsCache=[]; facultyCache=[];
+  document.getElementById("studentStep1").style.display="block";
+  document.getElementById("studentStep2").style.display="none";
+  document.getElementById("studentId").value="";
+  document.getElementById("studentPass").value="";
+  document.getElementById("loginScreen").classList.add("active");
+  document.getElementById("appScreen").classList.remove("active");
+  document.getElementById("appScreen").classList.remove("active");
+  showToast("Signed out","info");
+}
+
+// ============================================================
+// APP INIT
+// ============================================================
+async function initApp() {
+  document.getElementById("loginScreen").classList.remove("active");
+  document.getElementById("appScreen").classList.add("active");
+  const initials = currentUser.name.split(" ").map(n=>n[0]).join("").substring(0,2);
+  document.getElementById("userAvatar").textContent = initials;
+  document.getElementById("userName").textContent = currentUser.name;
+  if (currentRole==="student")
+    document.getElementById("userRole").textContent =
+      `${currentUser.program} · Sem ${currentUser.sem}`;
+  else
+    document.getElementById("userRole").textContent = currentRole.charAt(0).toUpperCase()+currentRole.slice(1);
+
+  // Preload programs + faculty for admin modals
+  if (currentRole==="admin") {
+    try {
+      const [pr, fa] = await Promise.all([api("/programs"), api("/faculty")]);
+      programsCache = pr.data; facultyCache = fa.data;
+    } catch(e){}
+  }
+  buildNav(); navigate("dashboard");
+}
+
+// ============================================================
+// NAV
+// ============================================================
+const NAV_CONFIG = {
+  student:[
+    {icon:"🏠",label:"Dashboard",key:"dashboard"},
+    {icon:"📝",label:"Submit Feedback",key:"feedback"},
+    {icon:"📊",label:"My Reports",key:"myreports"},
+  ],
+  faculty:[
+    {icon:"🏠",label:"Dashboard",key:"dashboard"},
+    {icon:"⭐",label:"My Ratings",key:"ratings"},
+    {icon:"📈",label:"Analytics",key:"analytics"},
+  ],
+  admin:[
+    {icon:"🏠",label:"Dashboard",key:"dashboard"},
+    {icon:"👩‍🏫",label:"Manage Faculty",key:"faculty"},
+    {icon:"📚",label:"Manage Courses",key:"courses"},
+    {icon:"📊",label:"All Feedback",key:"allfeedback"},
+    {icon:"📈",label:"Reports",key:"reports"},
+  ]
+};
+
+function buildNav() {
+  const items = NAV_CONFIG[currentRole]||[];
+  document.getElementById("navItems").innerHTML =
+    '<div class="nav-section-label">Menu</div>' +
+    items.map(it=>`<button class="nav-item" id="nav_${it.key}" onclick="navigate('${it.key}')">
+      <span class="icon">${it.icon}</span>${it.label}</button>`).join("");
+}
+
+function navigate(section) {
+  currentSection=section;
+  document.querySelectorAll(".nav-item").forEach(n=>n.classList.remove("active"));
+  document.getElementById("nav_"+section)?.classList.add("active");
+  document.getElementById("topbarActions").innerHTML="";
+  const fn = {
+    student:{dashboard:renderStudentDash, feedback:renderFeedbackPage, myreports:renderStudentReports},
+    faculty:{dashboard:renderFacultyDash, ratings:renderFacultyRatings, analytics:renderFacultyAnalytics},
+    admin:{dashboard:renderAdminDash, faculty:renderAdminFaculty, courses:renderAdminCourses,
+           allfeedback:renderAllFeedback, reports:renderAdminReports}
+  }[currentRole]?.[section];
+  if (fn) fn();
+}
+
+// ============================================================
+// STUDENT DASHBOARD
+// ============================================================
+async function renderStudentDash() {
+  setTitle("Dashboard",`Welcome back, ${currentUser.name.split(" ")[0]} 👋`);
+  const enrolled = currentUser.enrolled || [];
+  const submitted = enrolled.filter(c=>c.feedback_given).length;
+  const pending   = enrolled.filter(c=>!c.feedback_given).length;
+
+  document.getElementById("contentArea").innerHTML = `
+    <div style="background:linear-gradient(135deg,var(--accent2),var(--accent3));border-radius:16px;
+        padding:20px 24px;margin-bottom:20px;color:#fff;display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+      <div>
+        <div style="font-size:.78rem;opacity:.8;margin-bottom:4px;">Programme</div>
+        <div style="font-family:var(--font-display);font-size:1.3rem;font-weight:700;">${currentUser.prog_name||currentUser.program}</div>
+        <div style="font-size:.82rem;opacity:.85;margin-top:4px;">Semester ${currentUser.sem} &nbsp;·&nbsp; ${currentUser.dept}</div>
+      </div>
+      <div style="text-align:right;"><div style="font-size:.72rem;opacity:.7;">Student ID</div>
+        <div style="font-family:var(--font-mono);font-size:1rem;font-weight:600;">${currentUser.id}</div></div>
+    </div>
+    <div class="stats-grid">
+      <div class="stat-card blue"><div class="stat-icon">📚</div><div class="stat-value">${enrolled.length}</div><div class="stat-label">Enrolled Subjects</div></div>
+      <div class="stat-card green"><div class="stat-icon">✅</div><div class="stat-value">${submitted}</div><div class="stat-label">Feedback Submitted</div></div>
+      <div class="stat-card gold"><div class="stat-icon">⏳</div><div class="stat-value">${pending}</div><div class="stat-label">Pending Feedback</div></div>
+    </div>
+    <div class="card">
+      <div class="card-title"><div class="dot"></div>Semester ${currentUser.sem} Subjects</div>
+      <div class="subject-grid" id="subjectGrid">
+        ${enrolled.length===0?`<div class="empty-state"><div class="emoji">📭</div><p>No courses found for this semester.</p></div>`:""}
+      </div>
+    </div>`;
+
+  const grid = document.getElementById("subjectGrid");
+  enrolled.forEach((c,i)=>{
+    const div = document.createElement("div");
+    div.className=`subject-card c${i%4}`;
+    div.innerHTML=`<div class="sub-code">${c.code}</div>
+      <div class="sub-name">${c.name}</div>
+      <div class="sub-faculty">👩‍🏫 ${c.faculty_name}</div>
+      ${c.feedback_given
+        ? `<div class="feedback-given">✅ Feedback submitted</div>`
+        : `<div class="feedback-pending">⏳ Pending — tap to submit</div>`}`;
+    if (!c.feedback_given) div.onclick=()=>openFeedbackModal(c);
+    grid.appendChild(div);
+  });
+}
+
+// ============================================================
+// STUDENT FEEDBACK PAGE
+// ============================================================
+async function renderFeedbackPage() {
+  setTitle("Submit Feedback","Select a subject to rate your faculty");
+  const enrolled = currentUser.enrolled||[];
+  const pending  = enrolled.filter(c=>!c.feedback_given);
+  const done     = enrolled.filter(c=>c.feedback_given);
+
+  document.getElementById("contentArea").innerHTML=`
+    <div class="card" style="margin-bottom:20px;">
+      <div class="card-title"><div class="dot" style="background:var(--accent2)"></div>Pending (${pending.length})</div>
+      ${pending.length===0
+        ? `<div class="empty-state"><div class="emoji">🎉</div><p>All feedback submitted!</p></div>`
+        : `<div class="subject-grid" id="pendingGrid"></div>`}
+    </div>
+    <div class="card">
+      <div class="card-title"><div class="dot" style="background:var(--accent3)"></div>Submitted (${done.length})</div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Code</th><th>Subject</th><th>Faculty</th><th>Status</th></tr></thead>
+        <tbody>${done.map(c=>`<tr>
+          <td class="font-mono">${c.code}</td><td>${c.name}</td><td>${c.faculty_name}</td>
+          <td><span class="badge green">Submitted ✓</span></td></tr>`).join("")}
+        </tbody></table></div>
+    </div>`;
+
+  const grid = document.getElementById("pendingGrid");
+  if (grid) pending.forEach((c,i)=>{
+    const div=document.createElement("div");
+    div.className=`subject-card c${i%4}`;
+    div.innerHTML=`<div class="sub-code">${c.code}</div>
+      <div class="sub-name">${c.name}</div>
+      <div class="sub-faculty">👩‍🏫 ${c.faculty_name}</div>
+      <div class="feedback-pending">⏳ Click to give feedback</div>`;
+    div.onclick=()=>openFeedbackModal(c);
+    grid.appendChild(div);
+  });
+}
+
+// ============================================================
+// FEEDBACK MODAL
+// ============================================================
+function openFeedbackModal(course) {
+  pendingFeedbackCourse = course;
+  ratingVals={teaching:0,knowledge:0,communication:0,punctuality:0,interaction:0};
+  document.getElementById("fbModalTitle").textContent=`Feedback: ${course.faculty_name}`;
+  document.getElementById("fbModalSub").textContent=`${course.code} — ${course.name}`;
+  const criteria=[
+    {key:"teaching",     label:"Teaching Quality",       sub:"Clarity, pace, effectiveness"},
+    {key:"knowledge",    label:"Subject Knowledge",      sub:"Depth of expertise"},
+    {key:"communication",label:"Communication Skills",   sub:"Verbal clarity, explanation"},
+    {key:"punctuality",  label:"Punctuality",            sub:"Timeliness, class management"},
+    {key:"interaction",  label:"Interaction with Students",sub:"Approachability, support"},
+  ];
+  document.getElementById("fbFormContent").innerHTML=`
+    ${criteria.map(c=>`
+      <div class="criteria-row">
+        <div><div class="criteria-label">${c.label}</div><div class="criteria-sub">${c.sub}</div></div>
+        <div class="stars" id="stars_${c.key}">
+          ${[1,2,3,4,5].map(n=>`<span class="star empty" onclick="setStar('${c.key}',${n})">★</span>`).join("")}
+        </div>
+      </div>`).join("")}
+    <div class="field" style="margin-top:20px;">
+      <label>Comments (Optional)</label>
+      <textarea id="fbComment" rows="3" placeholder="Share your thoughts…"></textarea>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:16px;">
+      <button class="btn" id="submitFbBtn" onclick="submitFeedback()">Submit Feedback</button>
+      <button class="btn secondary" onclick="closeModal('feedbackModal')">Cancel</button>
+    </div>`;
+  document.getElementById("feedbackModal").classList.add("open");
+}
+
+function setStar(key, val) {
+  ratingVals[key]=val;
+  document.querySelectorAll(`#stars_${key} .star`).forEach((s,i)=>{
+    s.classList.toggle("filled",i<val); s.classList.toggle("empty",i>=val);
+  });
+}
+
+async function submitFeedback() {
+  const allRated = Object.values(ratingVals).every(v=>v>0);
+  if (!allRated){ showToast("Please rate all 5 criteria","error"); return; }
+  const c = pendingFeedbackCourse;
+  const btn = document.getElementById("submitFbBtn");
+  btn.innerHTML='<span class="loader"></span>Submitting…'; btn.disabled=true;
+  try {
+    await api("/feedback","POST",{
+      student_id: currentUser.id,
+      faculty_id: c.faculty_id,
+      course_code: c.code,
+      sem: currentUser.sem,
+      ...ratingVals,
+      comment: document.getElementById("fbComment").value
+    });
+    // mark locally so UI updates instantly
+    c.feedback_given = true;
+    closeModal("feedbackModal");
+    showToast("Feedback submitted! 🎉","success");
+    navigate(currentSection);
+  } catch(e) {
+    showToast(e.message,"error");
+  } finally { btn.innerHTML="Submit Feedback"; btn.disabled=false; }
+}
+
+// ============================================================
+// STUDENT REPORTS
+// ============================================================
+async function renderStudentReports() {
+  setTitle("My Reports","Your feedback history");
+  document.getElementById("contentArea").innerHTML=`<div class="card"><div class="empty-state"><div class="emoji">⏳</div><p>Loading…</p></div></div>`;
+  try {
+    const res = await api(`/feedback?student_id=${currentUser.id}`);
+    const fb  = res.data;
+    if (!fb.length){
+      document.getElementById("contentArea").innerHTML=`<div class="card"><div class="empty-state"><div class="emoji">📭</div><p>No feedback submitted yet.</p></div></div>`;
+      return;
+    }
+    const avgAll = fb.reduce((s,f)=>s+f.overall,0)/fb.length;
+    document.getElementById("contentArea").innerHTML=`
+      <div class="stats-grid">
+        <div class="stat-card blue"><div class="stat-icon">📝</div><div class="stat-value">${fb.length}</div><div class="stat-label">Submitted</div></div>
+        <div class="stat-card gold"><div class="stat-icon">⭐</div><div class="stat-value">${avgAll.toFixed(2)}</div><div class="stat-label">Avg Given Rating</div></div>
+      </div>
+      <div class="grid-2">
+        <div class="card"><div class="card-title"><div class="dot"></div>Rating Distribution</div><div class="chart-box"><canvas id="distChart"></canvas></div></div>
+        <div class="card"><div class="card-title"><div class="dot" style="background:var(--accent2)"></div>Per-Criteria Avg Given</div><div class="chart-box"><canvas id="critChart"></canvas></div></div>
+      </div>
+      <div class="card mt-20">
+        <div class="card-title"><div class="dot" style="background:var(--accent3)"></div>History</div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Course</th><th>Faculty</th><th>Teaching</th><th>Knowledge</th><th>Comm.</th><th>Punct.</th><th>Interact.</th><th>Avg</th><th>Date</th></tr></thead>
+          <tbody>${fb.map(f=>{const b=f.overall>=4.5?"green":f.overall>=3.5?"gold":f.overall>=2.5?"blue":"red";
+            return `<tr><td class="font-mono">${f.course_code}</td><td>${f.faculty_name}</td>
+              <td>${f.teaching}</td><td>${f.knowledge}</td><td>${f.communication}</td>
+              <td>${f.punctuality}</td><td>${f.interaction}</td>
+              <td><span class="badge ${b}">${f.overall}</span></td>
+              <td class="font-mono text-muted text-sm">${new Date(f.created_at).toLocaleDateString()}</td></tr>`;
+          }).join("")}</tbody>
+        </table></div>
+      </div>`;
+    // Charts
+    const dist=[0,0,0,0,0];
+    fb.forEach(f=>dist[Math.min(4,Math.floor(f.overall)-1)]++);
+    new Chart(document.getElementById("distChart"),{type:"doughnut",
+      data:{labels:["1★","2★","3★","4★","5★"],datasets:[{data:dist,backgroundColor:["#d63030","#c47f00","#e09820","#2457c5","#1a9e68"],borderWidth:0}]},
+      options:{plugins:{legend:{labels:{color:"#5a6a88",font:{family:"DM Sans"}}}},cutout:"65%"}});
+    const keys=["teaching","knowledge","communication","punctuality","interaction"];
+    const avgs=keys.map(k=>(fb.reduce((s,f)=>s+f[k],0)/fb.length).toFixed(1));
+    new Chart(document.getElementById("critChart"),{type:"bar",
+      data:{labels:["Teaching","Knowledge","Comm.","Punct.","Interact."],datasets:[{data:avgs,backgroundColor:"rgba(36,87,197,.7)",borderRadius:6,borderWidth:0}]},
+      options:{scales:{y:{min:0,max:5,ticks:{color:"#5a6a88"},grid:{color:"rgba(0,0,0,.06)"}},x:{ticks:{color:"#5a6a88"},grid:{display:false}}},plugins:{legend:{display:false}}}});
+  } catch(e){ showToast(e.message,"error"); }
+}
+
+// ============================================================
+// FACULTY DASHBOARD
+// ============================================================
+async function renderFacultyDash() {
+  setTitle("My Dashboard",`Hello, ${currentUser.name} 👋`);
+  document.getElementById("contentArea").innerHTML=`<div class="card"><div class="empty-state"><div class="emoji">⏳</div><p>Loading…</p></div></div>`;
+  try {
+    const res = await api(`/faculty/${currentUser.id}/stats`);
+    const {overall, by_course, comments, trend} = res.data;
+    document.getElementById("contentArea").innerHTML=`
+      <div class="stats-grid">
+        <div class="stat-card gold"><div class="stat-icon">⭐</div><div class="stat-value">${overall.overall||"—"}</div><div class="stat-label">Overall Rating</div></div>
+        <div class="stat-card blue"><div class="stat-icon">📝</div><div class="stat-value">${overall.total||0}</div><div class="stat-label">Total Reviews</div></div>
+        <div class="stat-card green"><div class="stat-icon">📚</div><div class="stat-value">${(currentUser.courses||[]).length}</div><div class="stat-label">Courses Taught</div></div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title"><div class="dot"></div>Criteria Breakdown</div>
+          <div id="critBreakdown"></div>
+        </div>
+        <div class="card">
+          <div class="card-title"><div class="dot" style="background:var(--accent2)"></div>Rating Trend</div>
+          <div class="chart-box"><canvas id="trendChart"></canvas></div>
+        </div>
+      </div>
+      <div class="card mt-20">
+        <div class="card-title"><div class="dot" style="background:var(--accent2)"></div>My Courses</div>
+        <div class="subject-grid" id="facultyCourseGrid"></div>
+      </div>
+      <div class="card mt-20">
+        <div class="card-title" style="justify-content:space-between;">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <div class="dot" style="background:var(--accent3)"></div>
+            <span id="commentsTitle">Student Comments</span>
+          </div>
+          <button id="commentsBackBtn" onclick="showAllComments()" style="display:none;padding:5px 12px;font-size:.78rem;font-weight:600;border:1px solid var(--border);border-radius:8px;background:var(--surface2);color:var(--muted);cursor:pointer;">← All Comments</button>
+        </div>
+        <div id="commentsList"></div>
+      </div>`;
+
+    // Criteria bars
+    const ckeys=[["teaching","Teaching","gold"],["knowledge","Knowledge","blue"],
+      ["communication","Communication","green"],["punctuality","Punctuality","gold"],["interaction","Interaction","blue"]];
+    const cb=document.getElementById("critBreakdown");
+    ckeys.forEach(([k,l,c])=>{
+      const v=overall["avg_"+k]||0;
+      cb.innerHTML+=`<div style="margin-bottom:14px;">
+        <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
+          <span style="font-size:.875rem;">${l}</span>
+          <span class="font-mono" style="font-size:.78rem;color:var(--accent)">${v}/5</span></div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <div class="prog-bar"><div class="prog-fill ${c}" style="width:${v/5*100}%"></div></div>
+        </div></div>`;
+    });
+
+    // Trend chart
+    if (trend.length) {
+      new Chart(document.getElementById("trendChart"),{type:"line",
+        data:{labels:trend.map(t=>t.day),datasets:[{data:trend.map(t=>t.avg),borderColor:"#c47f00",
+          backgroundColor:"rgba(196,127,0,.08)",fill:true,tension:.4,pointBackgroundColor:"#c47f00",borderWidth:2}]},
+        options:{scales:{y:{min:0,max:5,ticks:{color:"#5a6a88"},grid:{color:"rgba(0,0,0,.06)"}},x:{ticks:{color:"#5a6a88"},grid:{display:false}}},plugins:{legend:{display:false}}}});
+    } else {
+      document.getElementById("trendChart").parentElement.innerHTML=`<div class="empty-state"><div class="emoji">📈</div><p>No trend data yet</p></div>`;
+    }
+
+    // My Courses
+    const courseGrid = document.getElementById("facultyCourseGrid");
+    const myCourses = currentUser.courses || [];
+    // store all comments globally for filtering
+    window._facultyAllComments = comments;
+    if (myCourses.length === 0) {
+      courseGrid.innerHTML = `<div class="empty-state"><div class="emoji">📭</div><p>No courses assigned.</p></div>`;
+    } else {
+      myCourses.forEach((c, i) => {
+        const div = document.createElement("div");
+        div.className = `subject-card c${i % 4}`;
+        const courseStats = by_course.find(b => b.code === c.code);
+        const hasComments = comments.some(cm => cm.course_code === c.code);
+        div.innerHTML = `
+          <div class="sub-code">${c.code}</div>
+          <div class="sub-name">${c.name}</div>
+          <div class="sub-faculty">📘 ${c.program} &nbsp;·&nbsp; Sem ${c.sem}</div>
+          ${courseStats
+            ? `<div class="feedback-given">⭐ Avg: ${courseStats.avg} &nbsp;·&nbsp; ${courseStats.responses} review(s)</div>`
+            : `<div class="feedback-pending">⏳ No feedback yet</div>`}
+          ${hasComments ? `<div style="font-size:.72rem;color:var(--accent2);margin-top:6px;">💬 Click to view comments</div>` : ""}`;
+        div.onclick = () => filterCommentsByCourse(c.code, c.name);
+        courseGrid.appendChild(div);
+      });
+    }
+
+    // Comments — render helper
+    function renderCommentList(list) {
+      const cl = document.getElementById("commentsList");
+      if (!list.length) {
+        cl.innerHTML = `<div class="empty-state"><div class="emoji">💬</div><p>No comments for this course</p></div>`;
+      } else {
+        cl.innerHTML = list.map(c=>`<div style="padding:14px 0;border-bottom:1px solid var(--border);">
+          <div style="display:flex;justify-content:space-between;margin-bottom:8px;">
+            <span class="badge blue">${c.course_code}</span>
+            <span class="text-muted text-sm font-mono">${new Date(c.created_at).toLocaleDateString()}</span></div>
+          <p style="font-size:.9rem;">"${c.comment}"</p></div>`).join("");
+      }
+    }
+
+    window.filterCommentsByCourse = function(code, name) {
+      const filtered = (window._facultyAllComments||[]).filter(c => c.course_code === code);
+      document.getElementById("commentsTitle").textContent = `Comments — ${code}: ${name}`;
+      document.getElementById("commentsBackBtn").style.display = "block";
+      renderCommentList(filtered);
+      document.getElementById("commentsList").closest(".card").scrollIntoView({behavior:"smooth", block:"start"});
+    };
+
+    window.showAllComments = function() {
+      document.getElementById("commentsTitle").textContent = "Student Comments";
+      document.getElementById("commentsBackBtn").style.display = "none";
+      renderCommentList(window._facultyAllComments||[]);
+    };
+
+    // Initial render — all comments
+    renderCommentList(comments);
+  } catch(e){ showToast(e.message,"error"); }
+}
+
+async function renderFacultyRatings() {
+  setTitle("My Ratings","Course-wise feedback breakdown");
+  document.getElementById("contentArea").innerHTML=`<div class="card"><div class="empty-state"><div class="emoji">⏳</div><p>Loading…</p></div></div>`;
+  try {
+    const res = await api(`/faculty/${currentUser.id}/stats`);
+    const {by_course} = res.data;
+    document.getElementById("contentArea").innerHTML=`
+      <div class="card">
+        <div class="card-title"><div class="dot"></div>Course-wise Ratings</div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Course Code</th><th>Responses</th><th>Avg Rating</th></tr></thead>
+          <tbody>${by_course.length===0
+            ? `<tr><td colspan="3" class="text-muted" style="text-align:center;padding:24px;">No feedback received yet</td></tr>`
+            : by_course.map(c=>{const b=c.avg>=4.5?"green":c.avg>=3.5?"gold":c.avg>=2?"blue":"red";
+              return `<tr><td class="font-mono">${c.code} — ${c.name}</td>
+                <td><span class="badge blue">${c.responses}</span></td>
+                <td><span class="badge ${b}">${c.avg} ⭐</span></td></tr>`;}).join("")}
+          </tbody></table></div>
+      </div>`;
+  } catch(e){ showToast(e.message,"error"); }
+}
+
+async function renderFacultyAnalytics() {
+  setTitle("Analytics","Visual performance breakdown");
+  document.getElementById("contentArea").innerHTML=`<div class="card"><div class="empty-state"><div class="emoji">⏳</div><p>Loading…</p></div></div>`;
+  try {
+    const res = await api(`/faculty/${currentUser.id}/stats`);
+    const {overall, by_course} = res.data;
+    document.getElementById("contentArea").innerHTML=`
+      <div class="grid-2">
+        <div class="card"><div class="card-title"><div class="dot"></div>Criteria Radar</div><div class="chart-box"><canvas id="radarChart"></canvas></div></div>
+        <div class="card"><div class="card-title"><div class="dot" style="background:var(--accent2)"></div>Course Comparison</div><div class="chart-box"><canvas id="courseChart"></canvas></div></div>
+      </div>`;
+    const vals=["teaching","knowledge","communication","punctuality","interaction"].map(k=>overall["avg_"+k]||0);
+    new Chart(document.getElementById("radarChart"),{type:"radar",
+      data:{labels:["Teaching","Knowledge","Comm.","Punct.","Interact."],datasets:[{data:vals,borderColor:"#c47f00",backgroundColor:"rgba(196,127,0,.12)",pointBackgroundColor:"#c47f00",borderWidth:2}]},
+      options:{scales:{r:{min:0,max:5,ticks:{color:"#5a6a88",backdropColor:"rgba(255,255,255,.7)"},grid:{color:"rgba(0,0,0,.08)"},pointLabels:{color:"#1a2236"}}},plugins:{legend:{display:false}}}});
+    if (by_course.length) {
+      new Chart(document.getElementById("courseChart"),{type:"bar",
+        data:{labels:by_course.map(c=>c.code),datasets:[{data:by_course.map(c=>c.avg),backgroundColor:["rgba(36,87,197,.7)","rgba(196,127,0,.7)","rgba(26,158,104,.7)","rgba(214,48,48,.7)"],borderRadius:6,borderWidth:0}]},
+        options:{scales:{y:{min:0,max:5,ticks:{color:"#5a6a88"},grid:{color:"rgba(0,0,0,.06)"}},x:{ticks:{color:"#5a6a88"},grid:{display:false}}},plugins:{legend:{display:false}}}});
+    }
+  } catch(e){ showToast(e.message,"error"); }
+}
+
+// ============================================================
+// ADMIN DASHBOARD
+// ============================================================
+async function renderAdminDash() {
+  setTitle("Admin Dashboard","System overview");
+  document.getElementById("contentArea").innerHTML=`<div class="card"><div class="empty-state"><div class="emoji">⏳</div><p>Loading…</p></div></div>`;
+  try {
+    const res = await api("/admin/summary");
+    const {counts, faculty_rankings, program_stats, criteria_avgs} = res.data;
+    document.getElementById("contentArea").innerHTML=`
+      <div class="stats-grid">
+        <div class="stat-card blue"><div class="stat-icon">👨‍🎓</div><div class="stat-value">${counts.students}</div><div class="stat-label">Students</div></div>
+        <div class="stat-card gold"><div class="stat-icon">👩‍🏫</div><div class="stat-value">${counts.faculty}</div><div class="stat-label">Faculty</div></div>
+        <div class="stat-card green"><div class="stat-icon">🎓</div><div class="stat-value">${counts.programs}</div><div class="stat-label">Programmes</div></div>
+        <div class="stat-card red"><div class="stat-icon">📚</div><div class="stat-value">${counts.courses}</div><div class="stat-label">Courses</div></div>
+        <div class="stat-card blue" style="grid-column:span 2;"><div class="stat-icon">📝</div><div class="stat-value">${counts.feedback}</div><div class="stat-label">Feedback Entries</div></div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title"><div class="dot"></div>Faculty Rankings</div>
+          <div id="rankList"></div>
+        </div>
+        <div class="card">
+          <div class="card-title"><div class="dot" style="background:var(--accent2)"></div>Criteria Averages (All)</div>
+          <div class="chart-box"><canvas id="critAvgChart"></canvas></div>
+        </div>
+      </div>
+      <div class="card mt-20">
+        <div class="card-title"><div class="dot" style="background:var(--accent3)"></div>Programmes Overview</div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Programme</th><th>Code</th><th>Semesters</th><th>Courses</th><th>Students</th><th>Feedback</th></tr></thead>
+          <tbody>${program_stats.map(p=>`<tr>
+            <td>${p.name}</td><td><span class="badge blue">${p.code}</span></td>
+            <td>${p.sems}</td><td>${p.courses}</td><td>${p.students}</td><td>${p.feedback_count}</td></tr>`).join("")}
+          </tbody></table></div>
+      </div>`;
+
+    const colors=["#2457c5","#c47f00","#1a9e68","#d63030"];
+    const rl=document.getElementById("rankList");
+    faculty_rankings.forEach((f,i)=>{
+      const b=!f.avg_rating?"blue":f.avg_rating>=4.5?"green":f.avg_rating>=3.5?"gold":"red";
+      rl.innerHTML+=`<div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border);">
+        <div style="width:22px;font-family:var(--font-mono);color:var(--muted);font-size:.78rem;">#${i+1}</div>
+        <div style="width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,${colors[i%4]},${colors[(i+1)%4]});
+            display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:.78rem;flex-shrink:0;">
+          ${f.name.split(" ").map(n=>n[0]).join("").substring(0,2)}</div>
+        <div style="flex:1;"><div style="font-size:.875rem;font-weight:500;">${f.name}</div>
+          <div style="font-size:.72rem;color:var(--muted);">${f.dept} · ${f.total_reviews} reviews</div></div>
+        <span class="badge ${b}">${f.avg_rating||"N/A"}</span></div>`;
+    });
+
+    if (criteria_avgs && Object.keys(criteria_avgs).length) {
+      new Chart(document.getElementById("critAvgChart"),{type:"polarArea",
+        data:{labels:["Teaching","Knowledge","Comm.","Punct.","Interact."],
+          datasets:[{data:[criteria_avgs.teaching,criteria_avgs.knowledge,criteria_avgs.communication,criteria_avgs.punctuality,criteria_avgs.interaction],
+            backgroundColor:["rgba(196,127,0,.6)","rgba(36,87,197,.6)","rgba(26,158,104,.6)","rgba(214,48,48,.6)","rgba(150,80,200,.6)"]}]},
+        options:{scales:{r:{ticks:{backdropColor:"rgba(255,255,255,.7)",color:"#5a6a88"},grid:{color:"rgba(0,0,0,.08)"}}},
+          plugins:{legend:{labels:{color:"#5a6a88"}}}}});
+    }
+  } catch(e){ showToast(e.message,"error"); }
+}
+
+// ============================================================
+// ADMIN — FACULTY
+// ============================================================
+async function renderAdminFaculty() {
+  setTitle("Manage Faculty","Add, remove and review faculty");
+  document.getElementById("topbarActions").innerHTML=`<button class="btn sm" onclick="openAddFaculty()">+ Add Faculty</button>`;
+  document.getElementById("contentArea").innerHTML=`<div class="card"><div class="empty-state"><div class="emoji">⏳</div><p>Loading…</p></div></div>`;
+  try {
+    const [fr, allFb] = await Promise.all([api("/faculty"), api("/feedback")]);
+    const fbAll = allFb.data;
+    document.getElementById("contentArea").innerHTML=`<div class="card">
+      <div class="table-wrap"><table>
+        <thead><tr><th>Faculty ID</th><th>Name</th><th>Department</th><th>Email</th><th>Reviews</th><th>Avg Rating</th><th>Actions</th></tr></thead>
+        <tbody>${fr.data.map(f=>{
+          const fb=fbAll.filter(x=>x.faculty_id===f.id);
+          const avg=fb.length?(fb.reduce((s,x)=>s+x.overall,0)/fb.length).toFixed(2):"N/A";
+          const b=avg==="N/A"?"blue":avg>=4.5?"green":avg>=3.5?"gold":"red";
+          return `<tr><td class="font-mono">${f.id}</td><td><strong>${f.name}</strong></td>
+            <td>${f.dept}</td><td class="text-muted">${f.email}</td>
+            <td><span class="badge blue">${fb.length}</span></td>
+            <td><span class="badge ${b}">${avg}</span></td>
+            <td><button class="btn danger sm" onclick="deleteFaculty('${f.id}','${f.name}')">Remove</button></td></tr>`;
+        }).join("")}</tbody></table></div></div>`;
+  } catch(e){ showToast(e.message,"error"); }
+}
+
+function openAddFaculty(){ document.getElementById("addFacultyModal").classList.add("open"); }
+
+async function addFaculty() {
+  const body={id:document.getElementById("nfId").value.trim(),
+    name:document.getElementById("nfName").value.trim(),
+    dept:document.getElementById("nfDept").value.trim(),
+    email:document.getElementById("nfEmail").value.trim(),
+    password:document.getElementById("nfPass").value};
+  if (!Object.values(body).every(Boolean)){ showToast("Fill all fields","error"); return; }
+  const btn=document.getElementById("addFacBtn");
+  btn.innerHTML='<span class="loader"></span>Adding…'; btn.disabled=true;
+  try {
+    await api("/faculty","POST",body);
+    closeModal("addFacultyModal");
+    showToast(`${body.name} added!`,"success");
+    renderAdminFaculty();
+  } catch(e){ showToast(e.message,"error"); }
+  finally{ btn.innerHTML="Add Faculty"; btn.disabled=false; }
+}
+
+async function deleteFaculty(id,name) {
+  if (!confirm(`Remove ${name}?`)) return;
+  try {
+    await api(`/faculty/${id}`,"DELETE");
+    showToast(`${name} removed`,"info");
+    renderAdminFaculty();
+  } catch(e){ showToast(e.message,"error"); }
+}
+
+// ============================================================
+// ADMIN — COURSES
+// ============================================================
+async function renderAdminCourses() {
+  setTitle("Manage Courses","Browse and manage all courses");
+  document.getElementById("topbarActions").innerHTML=`<button class="btn sm" onclick="openAddCourse()">+ Add Course</button>`;
+  document.getElementById("contentArea").innerHTML=`
+    <div class="card" style="margin-bottom:16px;">
+      <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+        <label style="font-size:.78rem;font-weight:600;color:var(--muted);text-transform:uppercase;">Programme:</label>
+        <select id="progFilter" onchange="loadCourseTable()" style="padding:8px 12px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:var(--font-body);">
+          <option value="">All</option>
+          ${programsCache.map(p=>`<option value="${p.code}">${p.name} (${p.code})</option>`).join("")}
+        </select>
+        <select id="semFilter" onchange="loadCourseTable()" style="padding:8px 12px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:var(--font-body);">
+          <option value="">All Semesters</option>
+          ${[1,2,3,4,5,6,7,8].map(s=>`<option value="${s}">Semester ${s}</option>`).join("")}
+        </select>
+      </div>
+    </div>
+    <div class="card"><div class="table-wrap"><table>
+      <thead><tr><th>Code</th><th>Course Name</th><th>Programme</th><th>Semester</th><th>Faculty</th><th>Feedback</th><th>Actions</th></tr></thead>
+      <tbody id="courseTableBody"><tr><td colspan="7" style="text-align:center;padding:20px;" class="text-muted">Loading…</td></tr></tbody>
+    </table></div></div>`;
+  loadCourseTable();
+}
+
+async function loadCourseTable() {
+  const prog = document.getElementById("progFilter")?.value||"";
+  const sem  = document.getElementById("semFilter")?.value||"";
+  const tbody = document.getElementById("courseTableBody");
+  if (!tbody) return;
+  try {
+    const [cr, fbr] = await Promise.all([
+      api(`/courses?program=${prog}&sem=${sem}`),
+      api("/feedback")
+    ]);
+    const fbAll=fbr.data;
+    if (!cr.data.length){ tbody.innerHTML=`<tr><td colspan="7" style="text-align:center;padding:24px;" class="text-muted">No courses found</td></tr>`; return; }
+    tbody.innerHTML=cr.data.map(c=>{
+      const fb=fbAll.filter(f=>f.course_code===c.code);
+      const avg=fb.length?(fb.reduce((s,f)=>s+f.overall,0)/fb.length).toFixed(2):"N/A";
+      const b=avg==="N/A"?"blue":avg>=4?"green":avg>=3?"gold":"red";
+      return `<tr><td class="font-mono">${c.code}</td><td>${c.name}</td>
+        <td><span class="badge blue">${c.program}</span></td><td>Sem ${c.sem}</td>
+        <td>${c.faculty_name}</td>
+        <td><span class="badge ${b}">${avg==="N/A"?fb.length+" (N/A)":avg+" ("+fb.length+")"}</span></td>
+        <td><button class="btn danger sm" onclick="deleteCourse('${c.code}')">Remove</button></td></tr>`;
+    }).join("");
+  } catch(e){ showToast(e.message,"error"); }
+}
+
+async function openAddCourse() {
+  const prog_sel = document.getElementById("ncProg");
+  prog_sel.innerHTML = programsCache.map(p=>`<option value="${p.code}" data-sems="${p.sems}">${p.name} (${p.code})</option>`).join("");
+  document.getElementById("ncFac").innerHTML = facultyCache.map(f=>`<option value="${f.id}">${f.name}</option>`).join("");
+  updateSemOpts();
+  document.getElementById("addCourseModal").classList.add("open");
+}
+
+function updateSemOpts() {
+  const sel = document.getElementById("ncProg");
+  const prog = programsCache.find(p=>p.code===sel.value)||programsCache[0];
+  if (!prog) return;
+  document.getElementById("ncSem").innerHTML =
+    Array.from({length:prog.sems},(_,i)=>`<option value="${i+1}">Semester ${i+1}</option>`).join("");
+}
+
+async function addCourse() {
+  const body={code:document.getElementById("ncCode").value.trim().toUpperCase(),
+    name:document.getElementById("ncName").value.trim(),
+    program:document.getElementById("ncProg").value,
+    faculty_id:document.getElementById("ncFac").value,
+    sem:parseInt(document.getElementById("ncSem").value)};
+  if (!body.code||!body.name){ showToast("Fill all fields","error"); return; }
+  const btn=document.getElementById("addCourseBtn");
+  btn.innerHTML='<span class="loader"></span>Adding…'; btn.disabled=true;
+  try {
+    await api("/courses","POST",body);
+    closeModal("addCourseModal");
+    showToast(`${body.code} added!`,"success");
+    loadCourseTable();
+  } catch(e){ showToast(e.message,"error"); }
+  finally{ btn.innerHTML="Add Course"; btn.disabled=false; }
+}
+
+async function deleteCourse(code) {
+  if (!confirm(`Remove course ${code}?`)) return;
+  try {
+    await api(`/courses/${code}`,"DELETE");
+    showToast(`Course ${code} removed`,"info");
+    loadCourseTable();
+  } catch(e){ showToast(e.message,"error"); }
+}
+
+// ============================================================
+// ADMIN — ALL FEEDBACK
+// ============================================================
+async function renderAllFeedback() {
+  setTitle("All Feedback","Complete feedback database");
+  document.getElementById("contentArea").innerHTML=`<div class="card"><div class="empty-state"><div class="emoji">⏳</div><p>Loading…</p></div></div>`;
+  try {
+    const res = await api("/feedback");
+    document.getElementById("contentArea").innerHTML=`
+      <div class="card">
+        <div class="table-wrap"><table>
+          <thead><tr><th>Student</th><th>Faculty</th><th>Course</th><th>Programme</th><th>Sem</th><th>Teaching</th><th>Know.</th><th>Comm.</th><th>Punct.</th><th>Interact.</th><th>Overall</th><th>Date</th></tr></thead>
+          <tbody>${res.data.map(f=>{const b=f.overall>=4.5?"green":f.overall>=3.5?"gold":f.overall>=2.5?"blue":"red";
+            return `<tr><td class="font-mono text-sm">${f.student_id}</td><td>${f.faculty_name}</td>
+              <td><span class="badge blue">${f.course_code}</span></td>
+              <td>${f.course_name.substring(0,20)}…</td><td>S${f.sem}</td>
+              <td>${f.teaching}</td><td>${f.knowledge}</td><td>${f.communication}</td>
+              <td>${f.punctuality}</td><td>${f.interaction}</td>
+              <td><span class="badge ${b}">${f.overall}</span></td>
+              <td class="font-mono text-muted text-sm">${new Date(f.created_at).toLocaleDateString()}</td></tr>`;
+          }).join("")}
+          </tbody></table></div></div>`;
+  } catch(e){ showToast(e.message,"error"); }
+}
+
+// ============================================================
+// ADMIN — REPORTS
+// ============================================================
+async function renderAdminReports() {
+  setTitle("Reports & Analytics","Download and analyse feedback");
+  document.getElementById("topbarActions").innerHTML=`<button class="btn sm success" onclick="downloadCSV()">⬇ Download CSV</button>`;
+  document.getElementById("contentArea").innerHTML=`<div class="card"><div class="empty-state"><div class="emoji">⏳</div><p>Loading…</p></div></div>`;
+  try {
+    const res = await api("/admin/summary");
+    const {faculty_rankings, criteria_avgs} = res.data;
+    document.getElementById("contentArea").innerHTML=`
+      <div class="grid-2" style="margin-bottom:20px;">
+        <div class="card"><div class="card-title"><div class="dot"></div>Faculty Avg Ratings</div><div class="chart-box"><canvas id="facAvgChart"></canvas></div></div>
+        <div class="card"><div class="card-title"><div class="dot" style="background:var(--accent2)"></div>Criteria Distribution</div><div class="chart-box"><canvas id="critDistChart"></canvas></div></div>
+      </div>
+      <div class="card">
+        <div class="card-title"><div class="dot" style="background:var(--accent3)"></div>Faculty Performance Summary</div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Faculty</th><th>Department</th><th>Reviews</th><th>Teaching</th><th>Knowledge</th><th>Comm.</th><th>Punct.</th><th>Interact.</th><th>Overall</th></tr></thead>
+          <tbody>${faculty_rankings.map(f=>{const b=!f.avg_rating?"blue":f.avg_rating>=4.5?"green":f.avg_rating>=3.5?"gold":"red";
+            return `<tr><td><strong>${f.name}</strong></td><td>${f.dept}</td>
+              <td><span class="badge blue">${f.total_reviews}</span></td>
+              <td>—</td><td>—</td><td>—</td><td>—</td><td>—</td>
+              <td><span class="badge ${b}">${f.avg_rating||"N/A"}</span></td></tr>`;}).join("")}
+          </tbody></table></div>
+      </div>`;
+    new Chart(document.getElementById("facAvgChart"),{type:"bar",
+      data:{labels:faculty_rankings.map(f=>f.name.split(" ").slice(-1)[0]),
+        datasets:[{data:faculty_rankings.map(f=>f.avg_rating||0),
+          backgroundColor:["rgba(36,87,197,.7)","rgba(196,127,0,.7)","rgba(26,158,104,.7)","rgba(214,48,48,.7)","rgba(150,80,200,.7)"],borderRadius:6,borderWidth:0}]},
+      options:{scales:{y:{min:0,max:5,ticks:{color:"#5a6a88"},grid:{color:"rgba(0,0,0,.06)"}},x:{ticks:{color:"#5a6a88"},grid:{display:false}}},plugins:{legend:{display:false}}}});
+    if (criteria_avgs && Object.keys(criteria_avgs).length) {
+      new Chart(document.getElementById("critDistChart"),{type:"polarArea",
+        data:{labels:["Teaching","Knowledge","Comm.","Punct.","Interact."],
+          datasets:[{data:[criteria_avgs.teaching,criteria_avgs.knowledge,criteria_avgs.communication,criteria_avgs.punctuality,criteria_avgs.interaction],
+            backgroundColor:["rgba(196,127,0,.6)","rgba(36,87,197,.6)","rgba(26,158,104,.6)","rgba(214,48,48,.6)","rgba(150,80,200,.6)"]}]},
+        options:{scales:{r:{ticks:{backdropColor:"rgba(255,255,255,.7)",color:"#5a6a88"},grid:{color:"rgba(0,0,0,.08)"}}},
+          plugins:{legend:{labels:{color:"#5a6a88"}}}}});
+    }
+  } catch(e){ showToast(e.message,"error"); }
+}
+
+function downloadCSV() {
+  window.location.href = API + "/admin/report/csv";
+}
+
+// ============================================================
+// HELPERS
+// ============================================================
+function setTitle(title,sub="") {
+  document.getElementById("pageTitle").textContent=title;
+  document.getElementById("pageSubtitle").textContent=sub;
+  document.getElementById("topbarActions").innerHTML="";
+}
+function closeModal(id){ document.getElementById(id).classList.remove("open"); }
+function showToast(msg,type="info") {
+  const c=document.getElementById("toastContainer");
+  const t=document.createElement("div");
+  t.className=`toast ${type}`; t.textContent=msg;
+  c.appendChild(t); setTimeout(()=>t.remove(),4100);
+}
+// default role
+currentRole="student";
+</script>
+</body>
+</html>
